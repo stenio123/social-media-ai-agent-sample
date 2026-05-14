@@ -13,8 +13,9 @@ import requests
 from datetime import datetime
 from dotenv import load_dotenv
 
+import telemetry
 from sources import fetch_all
-from quality_gate import run_gate, explain_gate_decisions
+from quality_gate import run_gate
 
 load_dotenv()
 
@@ -39,6 +40,7 @@ WATCH_TOPICS = [
     "agentic AI enterprise production",
     "LLM infrastructure cost optimization",
     "Claude Anthropic announcements",
+    "Temporal workflow orchestration durable execution",
 ]
 
 # ── Brand voice ───────────────────────────────────────────────────────────────
@@ -122,7 +124,9 @@ def call_openrouter(model: str, prompt: str, max_tokens: int,
         timeout=30,
     )
     resp.raise_for_status()
-    return resp.json()["choices"][0]["message"]["content"].strip()
+    data = resp.json()
+    telemetry.record_llm_call(model, data.get("usage", {}))
+    return data["choices"][0]["message"]["content"].strip()
 
 
 def parse_drafts(text: str) -> dict:
@@ -223,6 +227,8 @@ def run():
     print(f"Brand Agent — {datetime.now().strftime('%Y-%m-%d %H:%M')}")
     print(f"{'─'*50}\n")
 
+    telemetry.start_run()
+
     # 1. Fetch signals from all sources
     print("Step 1: Fetching signals...")
     raw_items = fetch_all(
@@ -234,12 +240,11 @@ def run():
         print("No items fetched. Exiting.")
         return
 
+    telemetry.record_sources(raw_items)
+
     # 2. Quality gate — score and filter
     print("Step 2: Running quality gate...")
-    filtered_items = run_gate(raw_items, OPENROUTER_API_KEY)
-    gate_log       = explain_gate_decisions(
-        sorted(raw_items[:60], key=lambda x: x.get("score", 0), reverse=True)
-    )
+    filtered_items, gate_log = run_gate(raw_items, OPENROUTER_API_KEY)
 
     if not filtered_items:
         print("Nothing passed the quality gate. Exiting.")
@@ -266,6 +271,7 @@ def run():
     html = build_email_html(drafted_items, gate_log)
     send_digest(html)
 
+    telemetry.flush()
     print(f"\n✓ Done. {len(drafted_items)} post(s) in digest.\n")
 
 

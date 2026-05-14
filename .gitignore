@@ -32,6 +32,7 @@ htmlcov/
 
 # Logs
 *.log
+run_log.jsonl
 
 # Claude Code local session data
 .claude/

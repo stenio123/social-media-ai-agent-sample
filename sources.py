@@ -91,15 +91,15 @@ def _hn_ids(url: str, limit: int) -> list[int]:
 
 RSS_FEEDS = [
     # Anthropic
-    ("Anthropic Blog",      "https://www.anthropic.com/rss.xml"),
+    ("Anthropic Blog",         "https://www.anthropic.com/rss.xml"),
     # AI practitioners
-    ("Simon Willison",      "https://simonwillison.net/atom/everything/"),
+    ("Simon Willison",         "https://simonwillison.net/atom/everything/"),
     ("The Batch (DeepLearning.AI)", "https://www.deeplearning.ai/the-batch/feed/"),
     # Infrastructure / DevTools
-    ("Cloudflare Blog",     "https://blog.cloudflare.com/rss/"),
-    ("The New Stack",       "https://thenewstack.io/feed/"),
+    ("Cloudflare Blog",        "https://blog.cloudflare.com/rss/"),
+    ("Temporal Blog",          "https://temporal.io/blog/feed.xml"),
     # AI industry
-    ("VentureBeat AI",      "https://venturebeat.com/category/ai/feed/"),
+    ("VentureBeat AI",         "https://venturebeat.com/category/ai/feed/"),
     ("Import AI (Jack Clark)", "https://importai.substack.com/feed"),
 ]
 

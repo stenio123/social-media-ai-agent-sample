@@ -13,9 +13,9 @@ Flow:
     → returns scored items ready for drafting
 """
 
-import os
 import json
 import requests
+import telemetry
 
 # ── Tuning knobs ──────────────────────────────────────────────────────────────
 
@@ -24,7 +24,7 @@ MAX_ITEMS_TO_SCORE = 60    # Cap before scoring to control Haiku token spend
 MAX_ITEMS_TO_DRAFT = 5     # Only draft posts for top N items after scoring
 
 MODEL_GATE = "anthropic/claude-haiku-4-5"
-GATE_MAX_TOKENS = 150      # Per scoring call — intentionally tiny
+GATE_MAX_TOKENS = 60       # Per scoring call — JSON only, no prose needed
 
 # ── Scoring prompt ────────────────────────────────────────────────────────────
 # This is the main thing to tune. Change the criteria here as your brand evolves.
@@ -38,26 +38,35 @@ Manhattan-based. Practitioner, not pundit. Direct voice, no hype.
 
 His audience: enterprise architects, CTOs, AI/ML engineers, startup founders.
 
-Score each story on a scale of 1-10 based on:
-- Relevance to AI/ML, infrastructure, enterprise tech, agentic systems, LLMs
-- Whether a practitioner would have a genuine, non-obvious take on it
-- Timeliness — breaking news scores higher than evergreen content
-- Whether it's surprising, contrarian, or underreported
+He cares about WHAT MOVES THE NEEDLE — strategic shifts, industry direction, big money
+moving, power concentrating or dispersing. He does NOT want to comment on individual
+debugging stories, implementation details, or operator-level optimization tips.
 
-Score LOW (1-4) if:
-- Generic AI hype with no substance
-- Consumer tech unrelated to enterprise/infrastructure
-- Politics, sports, entertainment
-- Already saturated topic with nothing new to say
-- Press releases disguised as news
+Score HIGH (7-10) if the story:
+- Involves significant money or power moving: funding rounds ($50M+), acquisitions,
+  major partnerships, pricing changes that reshape how enterprises buy AI/infra
+- Is a strategic move from a major player: Anthropic, OpenAI, Google, Microsoft,
+  AWS, major cloud/infra vendors — new products, pivots, org changes
+- Has broad cultural or societal impact: AI regulation, workforce effects, safety
+  incidents with real consequences, universities/institutions adapting to AI
+- Challenges conventional wisdom with substance — contrarian takes that will age well
+- Signals where the industry is actually heading, not just what happened today
 
-Score HIGH (7-10) if:
-- New model releases, API changes, pricing shifts from major AI labs
-- Agentic AI patterns, failures, or real-world deployment lessons
-- Infrastructure cost/performance data with real numbers
-- Tool releases that change how practitioners work
-- Contrarian takes backed by evidence
-- Announcements from key figures (Andrej Karpathy, Boris Cherny, Sam Altman, etc.)
+Score MEDIUM (4-6) if:
+- Significant but narrower technical shift (major OSS releases, new standards adoption)
+- Security vulnerability with real enterprise exposure
+- Research result that changes practitioner assumptions at the ecosystem level
+
+Score LOW (1-3) if:
+- Individual debugging story or implementation deep-dive, however impressive
+- Technical format spec, perf optimization, or tool release from niche players
+- Hobbyist, DIY, retro computing, consumer gadgets
+- Evergreen content with no news hook
+- Personal opinion without data or strategic implication
+
+Score 1 if:
+- Gaming, sports, entertainment, unrelated politics, lifestyle content
+- Anything outside tech/AI/enterprise with no clear angle for Stenio
 
 Respond ONLY with a JSON object. No explanation, no preamble.
 Format: {"score": <int>, "reason": "<10 words max>"}"""
@@ -95,7 +104,9 @@ Score this for Stenio's brand."""
             timeout=15,
         )
         resp.raise_for_status()
-        raw = resp.json()["choices"][0]["message"]["content"].strip()
+        data = resp.json()
+        telemetry.record_llm_call(MODEL_GATE, data.get("usage", {}))
+        raw = data["choices"][0]["message"]["content"].strip()
 
         # Strip markdown fences if model wraps in ```json
         raw = raw.replace("```json", "").replace("```", "").strip()
@@ -157,14 +168,16 @@ def run_gate(
     openrouter_api_key: str,
     threshold: int = SCORE_THRESHOLD,
     max_results: int = MAX_ITEMS_TO_DRAFT,
-) -> list[dict]:
+) -> tuple[list[dict], str]:
     """
     Main entry point. Call this from agent.py.
-    Returns filtered, scored items ready for post drafting.
+    Returns (filtered_items, gate_log) — items ready for drafting + human-readable log.
     """
     scored   = score_items(items, openrouter_api_key)
     filtered = filter_by_score(scored, threshold=threshold, max_results=max_results)
-    return filtered
+    telemetry.record_gate(scored, filtered)
+    gate_log = explain_gate_decisions(scored)
+    return filtered, gate_log
 
 
 def explain_gate_decisions(scored_items: list[dict]) -> str:
