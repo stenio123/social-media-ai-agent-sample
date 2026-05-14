@@ -36,3 +36,6 @@ run_log.jsonl
 
 # Claude Code local session data
 .claude/
+
+# Cloudflare Worker dependencies
+cloudflare/node_modules/
