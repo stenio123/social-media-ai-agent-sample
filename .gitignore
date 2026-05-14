@@ -29,3 +29,9 @@ htmlcov/
 .idea/
 .DS_Store
 *.swp
+
+# Logs
+*.log
+
+# Claude Code local session data
+.claude/

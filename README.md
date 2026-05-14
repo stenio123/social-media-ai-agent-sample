@@ -1,127 +1,100 @@
 # Personal Brand Agent
 
-Runs every morning. Researches your topics, drafts LinkedIn + Twitter posts,
-emails you a digest. You reply to approve. That's it.
+Runs every morning. Fetches signals from Hacker News, RSS feeds, and optionally Tavily search.
+Scores items for relevance. Drafts LinkedIn + Twitter posts for the best ones.
+Emails you a digest. You reply to approve. That's it.
 
 ## Architecture
 
 ```
 Cron (7am daily)
-  → agent.py
-    → Tavily search (per topic)
-    → Haiku (summarize research)      ← cheap, fast
-    → Sonnet (draft posts)            ← better quality for content
-  → Gmail SMTP (digest email to you)
+  → sources.py    — fetch Hacker News + RSS feeds + Tavily (optional)
+  → quality_gate.py — score each item 1-10 with Haiku, drop below threshold
+  → agent.py      — draft posts with Sonnet for top items
+  → Gmail SMTP    — send digest email
 ```
 
-LLM routing via OpenRouter with hard `max_tokens` caps per call.
-Estimated cost: ~$2–5/month at daily cadence, 5 topics.
+LLM routing via OpenRouter. Haiku for scoring (fast, cheap). Sonnet for drafting (better quality).
+Estimated cost: ~$2–5/month at daily cadence.
 
 ## Setup
 
 ### 1. Install dependencies
 ```bash
-pip install -r requirements.txt
+uv sync
 ```
 
 ### 2. Configure environment
 ```bash
-cp .env.example .env
+cp env.example .env
 # Edit .env with your keys
 ```
 
 **Keys you need:**
-- **OpenRouter** — openrouter.ai/keys (use your existing credits)
-- **Tavily** — tavily.com (free tier: 1,000 searches/month, enough for ~6 topics/day)
-- **Gmail App Password** — myaccount.google.com/apppasswords
+- **OpenRouter** — openrouter.ai/keys
+- **Resend** — resend.com/api-keys. `EMAIL_FROM` must be a verified sender domain in your Resend account.
+- **Tavily** *(optional)* — tavily.com (free tier: 1,000 searches/month). Hacker News + RSS work without it.
 
 ### 3. Run manually to test
 ```bash
-python agent.py
+uv run python agent.py
 ```
 
 ### 4. Schedule it (pick one)
 
-**Option A — Railway (recommended, free tier)**
-1. Push to GitHub
-2. Connect repo at railway.app
-3. Add env vars in Railway dashboard
-4. Set cron: `0 7 * * *` (7am UTC daily)
+**Option A — GitHub Actions (free, already included)**
 
-**Option B — Mac/Linux cron (runs only when laptop is on)**
+The workflow is in `.github/workflows/brand-agent.yml`. Add these secrets in repo Settings → Secrets:
+`OPENROUTER_API_KEY`, `EMAIL_FROM`, `EMAIL_TO`, `EMAIL_PASS`, and optionally `TAVILY_API_KEY`.
+
+**Option B — Railway (free tier)**
+1. Push to GitHub, connect repo at railway.app
+2. Add env vars in Railway dashboard
+3. Set cron: `0 12 * * *` (noon UTC = 7am EST)
+
+**Option C — Mac/Linux cron**
 ```bash
 crontab -e
 # Add:
-0 7 * * * cd /path/to/brand-agent && python agent.py
+0 7 * * * cd /path/to/brand-agent && uv run python agent.py
 ```
 
-**Option C — GitHub Actions (completely free)**
-Create `.github/workflows/brand-agent.yml`:
-```yaml
-name: Brand Agent
-on:
-  schedule:
-    - cron: '0 12 * * *'  # 7am EST = noon UTC
-jobs:
-  run:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-python@v4
-        with: { python-version: '3.11' }
-      - run: pip install -r requirements.txt
-      - run: python agent.py
-        env:
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
-          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
-          EMAIL_TO: ${{ secrets.EMAIL_TO }}
-          EMAIL_PASS: ${{ secrets.EMAIL_PASS }}
-```
-Add secrets in GitHub repo Settings → Secrets.
+## Customization
 
-## Customizing topics
+**Topics (Tavily)** — edit `WATCH_TOPICS` in `agent.py`. Only used if `TAVILY_API_KEY` is set.
 
-Edit `WATCH_TOPICS` in `agent.py`:
-```python
-WATCH_TOPICS = [
-    "AI agents enterprise adoption",
-    "LLM infrastructure cost optimization",
-    "agentic AI production failures lessons",
-    "Claude Anthropic new features",
-    "AI solutions architecture patterns",
-]
-```
+**RSS feeds** — add or remove feeds in `RSS_FEEDS` in `sources.py`.
 
-More topics = slightly more cost. 5–8 is the sweet spot.
+**Quality threshold** — raise `SCORE_THRESHOLD` in `quality_gate.py` to get fewer, higher-quality items (default: 6/10).
 
-## Budget controls
+**Scoring criteria** — edit `SCORING_SYSTEM_PROMPT` in `quality_gate.py` as your brand evolves.
 
-Two levers in `agent.py`:
-
-```python
-SUMMARIZE_MAX_TOKENS = 400   # Haiku calls — research summaries
-DRAFT_MAX_TOKENS     = 600   # Sonnet calls — post drafts
-```
-
-Also set a **monthly spend cap** in your OpenRouter dashboard at openrouter.ai/settings.
-$10/month is generous for this workload.
+**Budget** — adjust `DRAFT_MAX_TOKENS` in `agent.py` and `GATE_MAX_TOKENS` in `quality_gate.py`.
+Also set a monthly spend cap in your OpenRouter dashboard ($10/month is generous for this workload).
 
 ## Approving posts
 
 Reply to the digest email:
-- `YES 1` — approve both LinkedIn and Twitter for topic 1
+- `YES 1` — approve both LinkedIn and Twitter for item 1
 - `LI 1` — LinkedIn only
-- `TW 1` — Twitter only  
+- `TW 1` — Twitter only
 - `SKIP 1` — discard
 
-**Note:** Auto-posting (v2) requires LinkedIn API access (apply at linkedin.com/developers)
-and Twitter API v2 (developer.twitter.com). For now, copy-paste from the email.
+The email footer shows the quality gate log — what was considered and why it was kept or dropped.
 
-## Interview talking points
+**Note:** Auto-posting requires LinkedIn API access (linkedin.com/developers) and Twitter API v2
+(developer.twitter.com). For now, copy-paste from the email.
 
-This system demonstrates:
-- **LLM routing** — different models for different subtask cost/quality profiles
-- **Agentic workflow** — research → summarize → draft → human-in-loop approval
-- **Cost optimization** — hard token caps, cheap model for bulk work, better model for output
-- **Practical architecture** — no over-engineering, runs on free infra, real-world use case
+## Running tests
+
+```bash
+uv run pytest tests/ -v
+```
+
+## What this demonstrates
+
+- **LLM routing** — Haiku for bulk scoring, Sonnet for final drafts
+- **Quality gate** — structured scoring before spending tokens on drafting
+- **Multi-source signals** — HN trending, RSS subscriptions, keyword search in one pipeline
+- **Human-in-loop** — approval step before anything is posted
+- **Cost discipline** — hard token caps, cheap model for volume work, no unnecessary API calls

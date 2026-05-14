@@ -1,0 +1,20 @@
+[project]
+name = "zippa"
+version = "0.1.0"
+description = "Personal brand agent — fetches signals, scores them, drafts posts, emails digest"
+requires-python = ">=3.11"
+dependencies = [
+    "requests>=2.31.0",
+    "python-dotenv>=1.0.0",
+    "tavily-python>=0.3.0",
+    "feedparser>=3.2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
