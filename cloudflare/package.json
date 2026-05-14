@@ -1,0 +1,7 @@
+{
+  "name": "ai-branding-agent-email-worker",
+  "private": true,
+  "dependencies": {
+    "postal-mime": "^2.2.5"
+  }
+}

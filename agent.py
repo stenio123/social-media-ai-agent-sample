@@ -9,8 +9,9 @@ Architecture:
 """
 
 import os
+import json
 import requests
-from datetime import datetime
+from datetime import datetime, timezone
 from dotenv import load_dotenv
 
 import telemetry
@@ -27,6 +28,12 @@ TAVILY_API_KEY     = os.environ.get("TAVILY_API_KEY", "")  # Optional
 RESEND_API_KEY = os.environ["RESEND_API_KEY"]
 EMAIL_FROM     = os.environ["EMAIL_FROM"]
 EMAIL_TO       = os.environ["EMAIL_TO"]
+
+# V2 auto-posting — Cloudflare KV (all optional; v1 works without them)
+CF_ACCOUNT_ID      = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "")
+CF_KV_NAMESPACE_ID = os.environ.get("CLOUDFLARE_KV_NAMESPACE_ID", "")
+CF_API_TOKEN       = os.environ.get("CLOUDFLARE_API_TOKEN", "")
+REPLY_TO_DOMAIN    = os.environ.get("REPLY_TO_DOMAIN", "")
 
 # Token caps — your cost control lever
 DRAFT_MAX_TOKENS = 600
@@ -70,6 +77,43 @@ or clear POV. 2-3 relevant hashtags at the end only.
 
 Twitter/X posts: Under 280 chars. Sharp take or honest observation. No hashtags unless
 they add real context."""
+
+# ── Cloudflare KV ────────────────────────────────────────────────────────────
+
+def store_drafts_in_kv(run_id: str, drafted_items: list[dict]):
+    """
+    Write each drafted post to Cloudflare KV so the Email Worker can
+    retrieve it when you reply to the digest. Keys expire after 7 days.
+    Skipped silently if CF credentials are not configured.
+    """
+    if not (CF_ACCOUNT_ID and CF_KV_NAMESPACE_ID and CF_API_TOKEN):
+        print("  [kv] Cloudflare KV not configured — skipping draft storage")
+        return
+
+    base_url = (
+        f"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT_ID}"
+        f"/storage/kv/namespaces/{CF_KV_NAMESPACE_ID}/values"
+    )
+    headers = {"Authorization": f"Bearer {CF_API_TOKEN}"}
+
+    for i, item in enumerate(drafted_items, 1):
+        key   = f"{run_id}:{i}"
+        value = json.dumps({
+            "linkedin": item["drafts"]["linkedin"],
+            "twitter":  item["drafts"]["twitter"],
+            "title":    item.get("title", ""),
+        })
+        resp = requests.put(
+            f"{base_url}/{key}",
+            headers=headers,
+            params={"expiration_ttl": 7 * 24 * 3600},
+            data=value,
+            timeout=10,
+        )
+        resp.raise_for_status()
+
+    print(f"  [kv] Stored {len(drafted_items)} draft(s) under run {run_id}")
+
 
 # ── Drafting ──────────────────────────────────────────────────────────────────
 
@@ -189,12 +233,29 @@ def build_email_html(drafted_items: list[dict], gate_log: str) -> str:
     </details>
     """
 
+    instructions = """
+    <div style="background:#f5f8ff;border:1px solid #d0d8f0;border-radius:6px;
+                padding:14px 16px;margin-bottom:28px;font-size:13px;
+                line-height:1.8;color:#444;">
+      <strong>To approve a story, reply to this email with a command:</strong><br>
+      &nbsp;&nbsp;<code>TW 2</code> &mdash; post story&nbsp;2 to Twitter<br>
+      &nbsp;&nbsp;<code>YES 2</code> &mdash; post to both Twitter and LinkedIn<br>
+      &nbsp;&nbsp;<code>SKIP 2</code> &mdash; discard<br>
+      One command per reply. For multiple stories, send separate replies.<br>
+      <span style="color:#888;font-size:12px;">
+        Note: LinkedIn auto-posting is not yet active &mdash; LI and YES commands
+        will post to Twitter only and log the LinkedIn draft.
+      </span>
+    </div>
+    """
+
     return f"""
     <html><body style="font-family:-apple-system,sans-serif;max-width:680px;
                        margin:0 auto;padding:24px;color:#111;">
       <h1 style="font-size:20px;margin-bottom:4px;">Brand Agent Digest</h1>
       <p style="color:#888;font-size:13px;margin-top:0;">{date_str}</p>
       <hr style="border:none;border-top:1px solid #eee;margin:20px 0;">
+      {instructions}
       {sections}
       {gate_section}
       <p style="color:#bbb;font-size:11px;margin-top:40px;">
@@ -204,20 +265,24 @@ def build_email_html(drafted_items: list[dict], gate_log: str) -> str:
     """
 
 
-def send_digest(html: str):
+def send_digest(html: str, reply_to: str = None):
+    payload = {
+        "from":    EMAIL_FROM,
+        "to":      EMAIL_TO,
+        "subject": f"Brand Digest — {datetime.now().strftime('%b %d')}",
+        "html":    html,
+    }
+    if reply_to:
+        payload["reply_to"] = reply_to
+
     resp = requests.post(
         "https://api.resend.com/emails",
         headers={"Authorization": f"Bearer {RESEND_API_KEY}"},
-        json={
-            "from": EMAIL_FROM,
-            "to": EMAIL_TO,
-            "subject": f"Brand Digest — {datetime.now().strftime('%b %d')}",
-            "html": html,
-        },
+        json=payload,
         timeout=15,
     )
     resp.raise_for_status()
-    print(f"✓ Digest sent to {EMAIL_TO}")
+    print(f"✓ Digest sent to {EMAIL_TO}" + (f" (reply-to: {reply_to})" if reply_to else ""))
 
 
 # ── Main ──────────────────────────────────────────────────────────────────────
@@ -228,6 +293,7 @@ def run():
     print(f"{'─'*50}\n")
 
     telemetry.start_run()
+    run_id = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
 
     # 1. Fetch signals from all sources
     print("Step 1: Fetching signals...")
@@ -266,10 +332,12 @@ def run():
         print("Drafting failed for all items. Exiting.")
         return
 
-    # 4. Send digest
+    # 4. Store drafts in KV and send digest
     print("\nStep 4: Sending digest...")
+    store_drafts_in_kv(run_id, drafted_items)
+    reply_to = f"reply+{run_id}@{REPLY_TO_DOMAIN}" if REPLY_TO_DOMAIN else None
     html = build_email_html(drafted_items, gate_log)
-    send_digest(html)
+    send_digest(html, reply_to=reply_to)
 
     telemetry.flush()
     print(f"\n✓ Done. {len(drafted_items)} post(s) in digest.\n")

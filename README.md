@@ -6,12 +6,25 @@ Emails you a digest. You reply to approve. That's it.
 
 ## Architecture
 
+**V1 — Digest (always on)**
 ```
-Cron (7am daily)
-  → sources.py    — fetch Hacker News + RSS feeds + Tavily (optional)
+Cron (7am daily, GitHub Actions)
+  → sources.py      — fetch Hacker News + RSS feeds + Tavily (optional)
   → quality_gate.py — score each item 1-10 with Haiku, drop below threshold
-  → agent.py      — draft posts with Sonnet for top items
-  → Gmail SMTP    — send digest email
+  → agent.py        — draft posts with Sonnet for top items
+                    — store drafts in Cloudflare KV (keyed by run_id)
+  → Resend          — email digest with reply-to: reply+{run_id}@hotbutter.co
+```
+
+**V2 — Approval loop (requires Cloudflare + Twitter API setup)**
+```
+You reply to digest: "TW 1" or "YES 2"
+  → Cloudflare Email Worker (cloudflare/email_worker.js)
+      — parses command + run_id from reply address
+      — looks up draft from KV
+      — calls GitHub repository_dispatch API
+  → GitHub Actions (post.yml)
+      → post.py — posts to Twitter/X via Tweepy
 ```
 
 LLM routing via OpenRouter. Haiku for scoring (fast, cheap). Sonnet for drafting (better quality).
@@ -30,10 +43,15 @@ cp env.example .env
 # Edit .env with your keys
 ```
 
-**Keys you need:**
+**Keys you need (V1):**
 - **OpenRouter** — openrouter.ai/keys
 - **Resend** — resend.com/api-keys. `EMAIL_FROM` must be a verified sender domain in your Resend account.
 - **Tavily** *(optional)* — tavily.com (free tier: 1,000 searches/month). Hacker News + RSS work without it.
+
+**Additional keys for V2 (auto-posting):**
+- **Cloudflare** — account ID + a KV namespace ID + an API token with KV write permission
+- **Twitter/X** — API key + secret + access token + secret from developer.twitter.com
+- **GitHub PAT** — personal access token with `repo` scope, set as a Cloudflare Worker secret
 
 ### 3. Run manually to test
 ```bash
@@ -45,7 +63,9 @@ uv run python agent.py
 **Option A — GitHub Actions (free, already included)**
 
 The workflow is in `.github/workflows/brand-agent.yml`. Add these secrets in repo Settings → Secrets:
-`OPENROUTER_API_KEY`, `EMAIL_FROM`, `EMAIL_TO`, `EMAIL_PASS`, and optionally `TAVILY_API_KEY`.
+`OPENROUTER_API_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_TO`, and optionally `TAVILY_API_KEY`.
+
+For V2 also add: `REPLY_TO_DOMAIN`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_KV_NAMESPACE_ID`, `CLOUDFLARE_API_TOKEN`.
 
 **Option B — Railway (free tier)**
 1. Push to GitHub, connect repo at railway.app
@@ -75,15 +95,21 @@ Also set a monthly spend cap in your OpenRouter dashboard ($10/month is generous
 ## Approving posts
 
 Reply to the digest email:
-- `YES 1` — approve both LinkedIn and Twitter for item 1
-- `LI 1` — LinkedIn only
+- `YES 1` — post both LinkedIn and Twitter for item 1
 - `TW 1` — Twitter only
+- `LI 1` — LinkedIn only
 - `SKIP 1` — discard
 
 The email footer shows the quality gate log — what was considered and why it was kept or dropped.
 
-**Note:** Auto-posting requires LinkedIn API access (linkedin.com/developers) and Twitter API v2
-(developer.twitter.com). For now, copy-paste from the email.
+**V2 setup — Cloudflare Email Worker:**
+1. Create a KV namespace in Cloudflare dashboard → copy the ID into `wrangler.toml`
+2. From the `cloudflare/` directory: `npm install && wrangler deploy`
+3. Set the Worker secret: `wrangler secret put GITHUB_DISPATCH_TOKEN`
+4. In Cloudflare dashboard: Email Routing → Routing Rules → catch-all → send to Worker `ai-branding-agent-email`
+5. Add V2 secrets to GitHub repo (see Setup above)
+
+Twitter posts live — LinkedIn auto-posting logs the draft until LinkedIn API OAuth is configured.
 
 ## Running tests
 

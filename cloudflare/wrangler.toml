@@ -1,0 +1,13 @@
+name            = "ai-branding-agent-email"
+main            = "email_worker.js"
+compatibility_date = "2025-01-01"
+
+[[kv_namespaces]]
+binding = "DRAFTS"
+id      = "493dfc34fcd645d78642596e9ff03faa"
+
+[vars]
+GITHUB_REPO = "stenio123/social-media-ai-agent"
+
+# Secrets — set these once via CLI, never commit them:
+#   wrangler secret put GITHUB_DISPATCH_TOKEN

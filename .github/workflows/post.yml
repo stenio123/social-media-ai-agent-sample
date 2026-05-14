@@ -1,0 +1,20 @@
+name: Post Approved Content
+on:
+  repository_dispatch:
+    types: [post_approved]
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --no-group dev
+      - run: uv run python post.py
+        env:
+          PLATFORM: ${{ github.event.client_payload.platform }}
+          TWITTER_TEXT: ${{ github.event.client_payload.twitter_text }}
+          LINKEDIN_TEXT: ${{ github.event.client_payload.linkedin_text }}
+          TWITTER_API_KEY: ${{ secrets.TWITTER_API_KEY }}
+          TWITTER_API_SECRET: ${{ secrets.TWITTER_API_SECRET }}
+          TWITTER_ACCESS_TOKEN: ${{ secrets.TWITTER_ACCESS_TOKEN }}
+          TWITTER_ACCESS_TOKEN_SECRET: ${{ secrets.TWITTER_ACCESS_TOKEN_SECRET }}

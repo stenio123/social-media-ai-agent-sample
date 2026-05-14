@@ -1,5 +1,5 @@
 [project]
-name = "zippa"
+name = "ai-branding-agent"
 version = "0.1.0"
 description = "Personal brand agent — fetches signals, scores them, drafts posts, emails digest"
 requires-python = ">=3.11"
@@ -8,6 +8,7 @@ dependencies = [
     "python-dotenv>=1.0.0",
     "tavily-python>=0.3.0",
     "feedparser>=3.2",
+    "tweepy>=4.14",
 ]
 
 [dependency-groups]
