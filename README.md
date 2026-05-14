@@ -51,7 +51,7 @@ cp env.example .env
 **Additional keys for V2 (auto-posting):**
 - **Cloudflare** — account ID + a KV namespace ID + an API token with KV write permission
 - **Twitter/X** — API key + secret + access token + secret from developer.twitter.com
-- **GitHub PAT** — personal access token with `repo` scope, set as a Cloudflare Worker secret
+- **GitHub PAT** — classic personal access token with `repo` scope only, set as a Cloudflare Worker secret
 
 ### 3. Run manually to test
 ```bash
@@ -62,10 +62,10 @@ uv run python agent.py
 
 **Option A — GitHub Actions (free, already included)**
 
-The workflow is in `.github/workflows/brand-agent.yml`. Add these secrets in repo Settings → Secrets:
+The workflow is in `.github/workflows/brand-agent.yml`. Add these secrets in repo **Settings → Secrets and variables → Actions → Repository secrets**:
 `OPENROUTER_API_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_TO`, and optionally `TAVILY_API_KEY`.
 
-For V2 also add: `REPLY_TO_DOMAIN`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_KV_NAMESPACE_ID`, `CLOUDFLARE_API_TOKEN`.
+For V2 also add: `REPLY_TO_DOMAIN`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_KV_NAMESPACE_ID`, `CLOUDFLARE_API_TOKEN`, `TWITTER_API_KEY`, `TWITTER_API_SECRET`, `TWITTER_ACCESS_TOKEN`, `TWITTER_ACCESS_TOKEN_SECRET`.
 
 **Option B — Railway (free tier)**
 1. Push to GitHub, connect repo at railway.app
@@ -103,11 +103,14 @@ Reply to the digest email:
 The email footer shows the quality gate log — what was considered and why it was kept or dropped.
 
 **V2 setup — Cloudflare Email Worker:**
-1. Create a KV namespace in Cloudflare dashboard → copy the ID into `wrangler.toml`
-2. From the `cloudflare/` directory: `npm install && wrangler deploy`
-3. Set the Worker secret: `wrangler secret put GITHUB_DISPATCH_TOKEN`
-4. In Cloudflare dashboard: Email Routing → Routing Rules → catch-all → send to Worker `ai-branding-agent-email`
+1. Create a KV namespace in Cloudflare dashboard → copy the namespace ID (from the dashboard URL) into `wrangler.toml`
+2. From the `cloudflare/` directory: `npm install && npx wrangler deploy`
+3. Set the Worker secret: `npx wrangler secret put GITHUB_DISPATCH_TOKEN`
+   - Use a **classic GitHub PAT** with `repo` scope (not fine-grained — fine-grained PATs need `contents:write` for repository_dispatch which is unintuitive)
+4. In Cloudflare Email Routing: add a **catch-all** rule → send to Worker `ai-branding-agent-email`
+   - Specific address rules take priority, so a rule for `stenio@hotbutter.co` → Gmail coexists fine
 5. Add V2 secrets to GitHub repo (see Setup above)
+6. Twitter app must have **Read and Write** permissions. Set this in developer.twitter.com → App Settings → User authentication settings before generating Access Token + Secret — tokens bake in the permission level at generation time.
 
 Twitter posts live — LinkedIn auto-posting logs the draft until LinkedIn API OAuth is configured.
 
