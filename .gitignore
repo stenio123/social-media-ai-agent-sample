@@ -37,5 +37,6 @@ run_log.jsonl
 # Claude Code local session data
 .claude/
 
-# Cloudflare Worker dependencies
+# Cloudflare Worker — real config (has KV namespace ID); use wrangler.toml.example
+cloudflare/wrangler.toml
 cloudflare/node_modules/

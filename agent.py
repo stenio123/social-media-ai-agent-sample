@@ -160,7 +160,7 @@ def call_openrouter(model: str, prompt: str, max_tokens: int,
         "https://openrouter.ai/api/v1/chat/completions",
         headers={
             "Authorization": f"Bearer {OPENROUTER_API_KEY}",
-            "HTTP-Referer": "https://github.com/stenio/brand-agent",
+            "HTTP-Referer": "https://github.com/stenio123/social-media-ai-agent",
             "Content-Type": "application/json",
         },
         json={
