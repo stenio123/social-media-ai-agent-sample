@@ -81,13 +81,14 @@ crontab -e
 
 ## Customization
 
-**Topics (Tavily)** — edit `WATCH_TOPICS` in `agent.py`. Only used if `TAVILY_API_KEY` is set.
+Everything you need to personalize lives in one file: **`config.py`**.
 
-**RSS feeds** — add or remove feeds in `RSS_FEEDS` in `sources.py`.
+- **`BRAND_VOICE`** — describe yourself, your audience, your tone. This is the system prompt used when drafting posts.
+- **`SCORING_CRITERIA`** — define what counts as relevant content. Tune this as your brand evolves.
+- **`RSS_FEEDS`** — add or remove feeds as `(name, url)` tuples.
+- **`WATCH_TOPICS`** — keyword topics for Tavily search. Only used if `TAVILY_API_KEY` is set.
 
-**Quality threshold** — raise `SCORE_THRESHOLD` in `quality_gate.py` to get fewer, higher-quality items (default: 6/10).
-
-**Scoring criteria** — edit `SCORING_SYSTEM_PROMPT` in `quality_gate.py` as your brand evolves.
+For Cloudflare Worker config (GitHub repo name etc.), edit `cloudflare/wrangler.toml`.
 
 **Budget** — adjust `DRAFT_MAX_TOKENS` in `agent.py` and `GATE_MAX_TOKENS` in `quality_gate.py`.
 Also set a monthly spend cap in your OpenRouter dashboard ($10/month is generous for this workload).

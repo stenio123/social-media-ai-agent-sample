@@ -18,6 +18,7 @@ import requests
 import feedparser
 from datetime import datetime, timezone
 from typing import Optional
+from config import RSS_FEEDS
 
 # ── Hacker News ───────────────────────────────────────────────────────────────
 # Free, no API key. Surfaces breaking tech news within hours.
@@ -87,21 +88,7 @@ def _hn_ids(url: str, limit: int) -> list[int]:
 
 
 # ── RSS Feeds ─────────────────────────────────────────────────────────────────
-# Free, no API key. Add/remove feeds freely.
-
-RSS_FEEDS = [
-    # Anthropic
-    ("Anthropic Blog",         "https://www.anthropic.com/rss.xml"),
-    # AI practitioners
-    ("Simon Willison",         "https://simonwillison.net/atom/everything/"),
-    ("The Batch (DeepLearning.AI)", "https://www.deeplearning.ai/the-batch/feed/"),
-    # Infrastructure / DevTools
-    ("Cloudflare Blog",        "https://blog.cloudflare.com/rss/"),
-    ("Temporal Blog",          "https://temporal.io/blog/feed.xml"),
-    # AI industry
-    ("VentureBeat AI",         "https://venturebeat.com/category/ai/feed/"),
-    ("Import AI (Jack Clark)", "https://importai.substack.com/feed"),
-]
+# RSS_FEEDS is configured in config.py
 
 def fetch_rss(max_per_feed: int = 5) -> list[dict]:
     """

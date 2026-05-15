@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from dotenv import load_dotenv
 
 import telemetry
+from config import BRAND_VOICE, WATCH_TOPICS
 from sources import fetch_all
 from quality_gate import run_gate
 
@@ -41,42 +42,7 @@ DRAFT_MAX_TOKENS = 600
 # Models via OpenRouter
 MODEL_DRAFT = "anthropic/claude-sonnet-4-6"  # Only used for final post drafting
 
-# Tavily fallback topics (only used if Tavily key present)
-# HN + RSS now handle most signal — keep this list short
-WATCH_TOPICS = [
-    "agentic AI enterprise production",
-    "LLM infrastructure cost optimization",
-    "Claude Anthropic announcements",
-    "Temporal workflow orchestration durable execution",
-]
-
-# ── Brand voice ───────────────────────────────────────────────────────────────
-
-BRAND_SYSTEM_PROMPT = """You are writing on behalf of Stenio, a principal solutions architect
-and AI/infrastructure expert based in Manhattan.
-
-His background: 20+ years in enterprise infrastructure and security. Former Google, Amazon,
-HashiCorp, Temporal. Now focused on AI/ML applied to real enterprise problems. Co-founder
-of Blue Sigma (AI for financial analysts). Deep experience in distributed systems, agentic
-workflows, MLOps, and enterprise sales.
-
-His voice: Direct and honest. No hype, no fluff. He calls things as he sees them.
-Thinks like a practitioner, not a pundit. Warren Buffett's clarity and plainspokenness —
-but without the Americana. Global perspective, urban, cosmopolitan.
-
-When he agrees with something, he says so plainly and explains why.
-When something is overhyped, he says that too.
-He uses short sentences. He doesn't hide behind jargon.
-He writes like he talks: confident, grounded, occasionally dry wit.
-
-Avoid: buzzwords, passive voice, "In today's rapidly evolving landscape", filler openers,
-excessive exclamation marks, AI cheerleading without substance.
-
-LinkedIn posts: 150-250 words. Hook first line (no hashtag openers). End with a question
-or clear POV. 2-3 relevant hashtags at the end only.
-
-Twitter/X posts: Under 280 chars. Sharp take or honest observation. No hashtags unless
-they add real context."""
+# WATCH_TOPICS and BRAND_VOICE are configured in config.py
 
 # ── Cloudflare KV ────────────────────────────────────────────────────────────
 
@@ -144,7 +110,7 @@ TWITTER:
         model=MODEL_DRAFT,
         prompt=prompt,
         max_tokens=DRAFT_MAX_TOKENS,
-        system=BRAND_SYSTEM_PROMPT,
+        system=BRAND_VOICE,
     )
     return parse_drafts(response)
 

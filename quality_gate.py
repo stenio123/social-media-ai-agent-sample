@@ -16,6 +16,7 @@ Flow:
 import json
 import requests
 import telemetry
+from config import SCORING_CRITERIA
 
 # ── Tuning knobs ──────────────────────────────────────────────────────────────
 
@@ -26,51 +27,7 @@ MAX_ITEMS_TO_DRAFT = 5     # Only draft posts for top N items after scoring
 MODEL_GATE = "anthropic/claude-haiku-4-5"
 GATE_MAX_TOKENS = 60       # Per scoring call — JSON only, no prose needed
 
-# ── Scoring prompt ────────────────────────────────────────────────────────────
-# This is the main thing to tune. Change the criteria here as your brand evolves.
-
-SCORING_SYSTEM_PROMPT = """You are a strict editorial filter for a thought leader's
-social media presence.
-
-The thought leader is Stenio: principal solutions architect, 20+ years infrastructure
-and security, formerly Google/Amazon/HashiCorp. Now focused on enterprise AI/ML.
-Manhattan-based. Practitioner, not pundit. Direct voice, no hype.
-
-His audience: enterprise architects, CTOs, AI/ML engineers, startup founders.
-
-He cares about WHAT MOVES THE NEEDLE — strategic shifts, industry direction, big money
-moving, power concentrating or dispersing. He does NOT want to comment on individual
-debugging stories, implementation details, or operator-level optimization tips.
-
-Score HIGH (7-10) if the story:
-- Involves significant money or power moving: funding rounds ($50M+), acquisitions,
-  major partnerships, pricing changes that reshape how enterprises buy AI/infra
-- Is a strategic move from a major player: Anthropic, OpenAI, Google, Microsoft,
-  AWS, major cloud/infra vendors — new products, pivots, org changes
-- Has broad cultural or societal impact: AI regulation, workforce effects, safety
-  incidents with real consequences, universities/institutions adapting to AI
-- Challenges conventional wisdom with substance — contrarian takes that will age well
-- Signals where the industry is actually heading, not just what happened today
-
-Score MEDIUM (4-6) if:
-- Significant but narrower technical shift (major OSS releases, new standards adoption)
-- Security vulnerability with real enterprise exposure
-- Research result that changes practitioner assumptions at the ecosystem level
-
-Score LOW (1-3) if:
-- Individual debugging story or implementation deep-dive, however impressive
-- Technical format spec, perf optimization, or tool release from niche players
-- Hobbyist, DIY, retro computing, consumer gadgets
-- Evergreen content with no news hook
-- Personal opinion without data or strategic implication
-
-Score 1 if:
-- Gaming, sports, entertainment, unrelated politics, lifestyle content
-- Anything outside tech/AI/enterprise with no clear angle for Stenio
-
-Respond ONLY with a JSON object. No explanation, no preamble.
-Format: {"score": <int>, "reason": "<10 words max>"}"""
-
+# SCORING_CRITERIA is configured in config.py
 
 # ── Core functions ─────────────────────────────────────────────────────────────
 
@@ -95,7 +52,7 @@ Score this for Stenio's brand."""
             json={
                 "model": MODEL_GATE,
                 "messages": [
-                    {"role": "system", "content": SCORING_SYSTEM_PROMPT},
+                    {"role": "system", "content": SCORING_CRITERIA},
                     {"role": "user",   "content": prompt},
                 ],
                 "max_tokens": GATE_MAX_TOKENS,
