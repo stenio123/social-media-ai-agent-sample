@@ -1,0 +1,94 @@
+name: LLM Evals
+
+# Runs the promptfoo eval suite. Triggers only when something that could
+# change LLM behavior is touched — prompts, eval configs, or the loader
+# in config.py. Also available as a manual button in the Actions tab.
+#
+# Why path filters: every run costs OpenRouter tokens. Promptfoo caches
+# by (prompt + input + model) hash, so unchanged tests are free even
+# without the filter, but the filter avoids spinning up the runner at all
+# for unrelated changes (README typos, RSS feed tweaks, etc.).
+#
+# Manual runs accept a `repeat` input — useful when promoting a prompt
+# version, since LLM output (especially at temp 0.7) varies between calls.
+# See evals/README.md → "Handling non-determinism" for guidance.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'prompts/**'
+      - 'evals/**'
+      - 'config.py'
+      - '.github/workflows/evals.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'prompts/**'
+      - 'evals/**'
+      - 'config.py'
+      - '.github/workflows/evals.yml'
+  workflow_dispatch:
+    inputs:
+      repeat:
+        description: 'Run each test case N times (handles non-determinism). 1 for fast CI, 5 for verification before promotion.'
+        default: '1'
+        required: false
+        type: string
+
+jobs:
+  promptfoo:
+    runs-on: ubuntu-latest
+    env:
+      # workflow_dispatch supplies an input; push/PR fall back to 1.
+      REPEAT: ${{ github.event.inputs.repeat || '1' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # Persist promptfoo's response cache so unchanged (prompt + input + model)
+      # combinations don't re-hit the API on every run.
+      - name: Cache promptfoo responses
+        uses: actions/cache@v4
+        with:
+          path: ~/.promptfoo
+          key: promptfoo-${{ hashFiles('prompts/**', 'evals/**') }}
+          restore-keys: |
+            promptfoo-
+
+      - name: Prepare run output directory
+        run: mkdir -p evals/runs
+
+      - name: Scoring eval
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          npx promptfoo@latest eval \
+            --config evals/scoring_eval.yaml \
+            --repeat $REPEAT \
+            --output evals/runs/scoring.json evals/runs/scoring.html \
+            --no-share
+
+      - name: Drafting eval
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          npx promptfoo@latest eval \
+            --config evals/drafting_eval.yaml \
+            --repeat $REPEAT \
+            --output evals/runs/drafting.json evals/runs/drafting.html \
+            --no-share
+
+      # Upload run artifacts even if an eval failed — the JSON/HTML reports
+      # are exactly what you need to debug a regression. Retention 90 days
+      # gives you a longitudinal record without paying for storage forever.
+      - name: Upload eval results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results-${{ github.run_id }}
+          path: evals/runs/
+          retention-days: 90

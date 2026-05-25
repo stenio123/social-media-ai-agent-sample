@@ -1,0 +1,56 @@
+- description: 'synthetic-1: Google Releases New TPU v5e Chips for AI Workloads'
+  vars:
+    title: Google Releases New TPU v5e Chips for AI Workloads
+    source: VentureBeat
+    snippet: Google announced the TPU v5e, designed to reduce costs for enterprise
+      AI inference by 40%. The chips are now available on Google Cloud and aim to
+      democratize access to large language model deployments for mid-market companies.
+  assert:
+  - type: javascript
+    value: JSON.parse(output).score >= 8 && JSON.parse(output).score <= 10
+    description: score in [8-10]
+  - type: llm-rubric
+    value: 'Evaluate against this criteria: Score should be 8-10; response should
+      identify hardware infrastructure relevance, Google credibility, and direct enterprise
+      AI/ML applications.
+
+
+      The response must be valid JSON with ''score'' (int 1-10) and ''reason'' (≤10
+      words). Fail if score or reasoning contradicts the criteria.'
+- description: 'synthetic-2: The Future of Multi-Cloud Strategy: Avoiding Lock-in'
+  vars:
+    title: 'The Future of Multi-Cloud Strategy: Avoiding Lock-in'
+    source: InfoQ
+    snippet: Organizations are increasingly adopting multi-cloud approaches to reduce
+      vendor lock-in. A new report from Forrester examines how enterprises can optimize
+      workloads across AWS, Azure, and GCP while managing operational complexity.
+  assert:
+  - type: javascript
+    value: JSON.parse(output).score >= 5 && JSON.parse(output).score <= 7
+    description: score in [5-7]
+  - type: llm-rubric
+    value: 'Evaluate against this criteria: Score should be 5-7; response should acknowledge
+      relevance to infrastructure strategy but note limited AI/ML specificity and
+      broad enterprise focus rather than thought leadership depth.
+
+
+      The response must be valid JSON with ''score'' (int 1-10) and ''reason'' (≤10
+      words). Fail if score or reasoning contradicts the criteria.'
+- description: 'synthetic-3: LeBron James Signs $200M Contract Extension with Lakers'
+  vars:
+    title: LeBron James Signs $200M Contract Extension with Lakers
+    source: ESPN
+    snippet: The NBA superstar agreed to a new multi-year deal with the Los Angeles
+      Lakers, securing his future with the franchise through the 2025-26 season. The
+      contract makes him one of the highest-paid athletes in professional sports.
+  assert:
+  - type: javascript
+    value: JSON.parse(output).score >= 1 && JSON.parse(output).score <= 1
+    description: score in [1-1]
+  - type: llm-rubric
+    value: 'Evaluate against this criteria: Score must be exactly 1; sports content
+      has no business, infrastructure, or AI/ML angle regardless of publication reach.
+
+
+      The response must be valid JSON with ''score'' (int 1-10) and ''reason'' (≤10
+      words). Fail if score or reasoning contradicts the criteria.'

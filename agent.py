@@ -84,27 +84,18 @@ def store_drafts_in_kv(run_id: str, drafted_items: list[dict]):
 # ── Drafting ──────────────────────────────────────────────────────────────────
 
 def draft_posts(item: dict) -> dict:
-    """Use Sonnet to write LinkedIn + Twitter drafts for a scored item."""
-    url = item.get('url', '')
+    """Use Sonnet to write LinkedIn + Twitter drafts for a scored item.
+
+    User message is pure data — the system prompt (prompts/drafting.txt via
+    BRAND_VOICE) owns all format and behavioral instructions. This keeps the
+    prompt file as the single source of truth for what the model is told,
+    and lets the eval suite test the prompt in isolation (see evals/README.md).
+    """
     prompt = f"""Story: {item.get('title', '')}
-URL: {url}
+URL: {item.get('url', '')}
 Source: {item.get('source', '')}
 Context: {item.get('snippet', '')[:400]}
-Why this matters: {item.get('gate_reason', '')}
-
-Write two things:
-
-1. LINKEDIN: A post (150-250 words) with Stenio's honest take on this.
-2. TWITTER: A sharp tweet under 240 characters (leave room for the URL). End with the URL on its own line. Add 1-2 relevant hashtags after the URL.
-
-Format exactly:
-LINKEDIN:
-[post here]
-
-TWITTER:
-[tweet here]
-{url}
-#Hashtag1 #Hashtag2"""
+Why this matters: {item.get('gate_reason', '')}"""
 
     response = call_openrouter(
         model=MODEL_DRAFT,

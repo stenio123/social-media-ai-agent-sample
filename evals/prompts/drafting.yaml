@@ -1,0 +1,18 @@
+# Wrapper for the CURRENT drafting system prompt (prompts/drafting.txt).
+# Pure transport: pass the per-test story data, nothing else. All behavioral
+# and format requirements (LinkedIn length, tweet length, output structure,
+# banned phrases) live in the system prompt and are the variable under test.
+#
+# Must stay identical to evals/prompts/drafting_v1.yaml except for the
+# system include path.
+
+- role: system
+  content: "{% include 'prompts/drafting.txt' %}"
+
+- role: user
+  content: |
+    Story: {{title}}
+    URL: {{url}}
+    Source: {{source}}
+    Context: {{snippet}}
+    Why this matters: {{gate_reason}}

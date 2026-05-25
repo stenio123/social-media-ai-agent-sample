@@ -1,0 +1,19 @@
+# Wrapper for the v1 baseline system prompt (prompts/drafting_v1.txt).
+# Used for A/B comparison against the current prompt. Pure transport: pass
+# the per-test story data, nothing else. All behavioral and format requirements
+# live in the system prompt and are the variable under test — if v1 fails to
+# produce well-formatted output here, that's a real gap the eval should expose.
+#
+# Must stay identical to evals/prompts/drafting.yaml except for the system
+# include path.
+
+- role: system
+  content: "{% include 'prompts/drafting_v1.txt' %}"
+
+- role: user
+  content: |
+    Story: {{title}}
+    URL: {{url}}
+    Source: {{source}}
+    Context: {{snippet}}
+    Why this matters: {{gate_reason}}

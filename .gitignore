@@ -34,6 +34,9 @@ htmlcov/
 *.log
 run_log.jsonl
 
+# Local promptfoo eval output (CI runs upload these as artifacts instead).
+evals/runs/
+
 # Claude Code local session data
 .claude/
 

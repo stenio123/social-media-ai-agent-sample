@@ -1,0 +1,9 @@
+# v1 baseline wrapper — used for A/B comparison against the current prompt.
+# System content loaded from prompts/scoring_v1.txt. User message is the same
+# template across versions; only the system prompt (the rubric) changed.
+
+- role: system
+  content: "{% include 'prompts/scoring_v1.txt' %}"
+
+- role: user
+  content: "Title: {{title}}\nSource: {{source}}\nSnippet: {{snippet}}\n\nScore this for Stenio's brand."

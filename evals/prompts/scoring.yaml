@@ -1,0 +1,4 @@
+- role: system
+  content: "{% include 'prompts/scoring.txt' %}"
+- role: user
+  content: "Title: {{title}}\nSource: {{source}}\nSnippet: {{snippet}}\n\nScore this for Stenio's brand."

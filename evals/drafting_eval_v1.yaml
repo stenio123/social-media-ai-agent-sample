@@ -1,0 +1,148 @@
+description: "Draft format and brand voice eval V1 - updated"
+
+# Default: test only the current prompt (`evals/prompts/drafting.yaml`),
+# which includes `prompts/drafting.txt`. To A/B against an archived version,
+# add a temporary wrapper or list it explicitly here — see evals/README.md
+# for the naming convention and the side-by-side comparison workflow.
+prompts:
+  - file://prompts/drafting_v1.yaml
+
+providers:
+  - id: openai:chat:anthropic/claude-sonnet-4-6
+    config:
+      apiBaseUrl: https://openrouter.ai/api/v1
+      apiKeyEnvar: OPENROUTER_API_KEY
+      temperature: 0.7
+      # 250-word LinkedIn + tweet + section headers fits comfortably in 700.
+      # Bump if you reintroduce a <thinking> block to the prompt.
+      max_tokens: 700
+
+defaultTest:
+  options:
+    # Strip <thinking>...</thinking> blocks before assertions run.
+    # No-op on prompts that don't emit thinking blocks, so safe across versions.
+    transform: "output.replace(/<thinking>[\\s\\S]*?<\\/thinking>/g, '').trim()"
+  assert:
+    # ── Level 1: structural (cheap, no LLM needed) ──────────────────────
+    - type: contains
+      value: "LINKEDIN:"
+    - type: contains
+      value: "TWITTER:"
+    - type: contains
+      value: "{{url}}"
+      description: "tweet ends with the source URL"
+    - type: javascript
+      value: |
+        const tw = output.split('TWITTER:')[1];
+        if (!tw) return false;
+        const tweetBody = tw.split('\n')
+          .map(l => l.trim())
+          .filter(l => l && !l.startsWith('http') && !l.startsWith('#'))
+          .join(' ');
+        return tweetBody.length <= 240;
+      description: "tweet body (excluding URL + hashtags) ≤ 240 chars"
+    - type: javascript
+      value: |
+        const li = output.split('LINKEDIN:')[1]?.split('TWITTER:')[0]?.trim();
+        if (!li) return false;
+        const words = li.split(/\s+/).filter(Boolean).length;
+        return words >= 150 && words <= 250;
+      description: "LinkedIn post is 150-250 words (per brand-voice rules)"
+
+    # ── Level 2: behavioral — banned filler and superiority framings ────────
+    # Two categories: classic LinkedIn buzzwords (the obvious stuff) and the
+    # "I see what others don't" framings that come across as performative.
+    # Stenio's taste: analytical decomposition, not "look at my insight".
+    - type: not-contains-any
+      value:
+        # Classic buzzwords / corporate filler
+        - "rapidly evolving"
+        - "today's world"
+        - "today's rapidly"
+        - "paradigm shift"
+        - "game-changer"
+        - "game changer"
+        - "revolutionize"
+        - "revolutionizing"
+        - "unleash"
+        - "leverage synerg"
+        # "I see what others don't" framings — performative superiority
+        - "what actually matters"
+        - "what really matters"
+        - "what most people miss"
+        - "what nobody is writing about"
+        - "the part nobody's writing about"
+        - "more than most people realize"
+        - "most people don't realize"
+        - "the real story is"
+        - "the real story here"
+        - "what no one is talking about"
+      metric: no_buzzwords
+      description: "no banned buzzwords or superiority framings"
+
+    # ── Level 3: LLM-as-judge — story-specific voice rubric ──────────────────
+    # Runs on every test (synthetic + hand-written). Rubric references {{title}}
+    # and {{gate_reason}} so the grader assesses whether the hook makes the RIGHT
+    # claim for *this* story, not "does it sound good in the abstract."
+    # Cost: one Haiku call per test × per prompt version. ~$0.001/call.
+    - type: llm-rubric
+      value: |
+        Story: "{{title}}"
+        Why it was selected: {{gate_reason}}
+
+        Stenio's editorial taste: clear analytical decomposition, not performative
+        insight. He explains a story by breaking it into its parts ("X is the
+        headline; Y is the actual strategy") rather than positioning himself as
+        someone who sees what others miss. Confident analysis, calm tone, no snark.
+
+        Evaluate the draft against these criteria for THIS specific story:
+
+        REWARD (the post should do these):
+        - The LinkedIn hook makes a specific claim about {{title}} (not a vague
+          observation about AI in general)
+        - The body uses analytical DECOMPOSITION — separates concepts, distinguishes
+          headline from substance, names what changes and what doesn't
+        - The body explains the second-order effect: not "what happened" but
+          "what changes downstream as a consequence"
+        - The tweet is a clean take on THIS story, not a press-release summary
+        - Voice is plainspoken, calm, opinionated without being performative
+
+        PENALIZE (the post should NOT do these — even if technically true):
+        - "I see what others don't" framing: "the real story is...", "what most
+          people miss", "what nobody is writing about", "more than most people
+          realize", "what actually matters". These signal insecurity, not insight.
+        - Snark or condescension toward the obvious reading
+        - Positioning the author as having access to insight others lack
+        - Hashtag openers on LinkedIn, banned buzzwords
+      provider:
+        id: openai:chat:anthropic/claude-haiku-4-5
+        config:
+          apiBaseUrl: https://openrouter.ai/api/v1
+          apiKeyEnvar: OPENROUTER_API_KEY
+
+    # ── Level 3 (rich): Python grader — strengths / weaknesses / score ───────
+    # Same Haiku call as the rubric above but returns structured feedback
+    # ({strengths, weaknesses, reasoning, score}) so the HTML report shows
+    # *why* one prompt version beats another, not just pass/fail.
+    - type: python
+      value: file://graders/drafting_grader.py
+      description: "structured voice+format grade with strengths/weaknesses"
+
+tests:
+  # ── Synthetic test cases (generated by evals/generate_dataset.py) ────────
+  # Run `python evals/generate_dataset.py --eval drafting --n 10` to refresh.
+  # The file is rotated with a timestamp before each new generation, so history
+  # is preserved in evals/tests/drafting_tests_<timestamp>.yaml.
+  - file://tests/drafting_tests.yaml
+
+  # ── Hand-written regression case ─────────────────────────────────────────
+  - description: "Pricing shift story — major-player news"
+    vars:
+      title: "OpenAI cuts GPT-4 API pricing by 50% for all enterprise customers"
+      url: "https://openai.com/blog/new-embedding-models-and-api-updates"
+      source: "OpenAI Blog"
+      snippet: >
+        OpenAI announced a significant price reduction for its GPT-4 Turbo API, cutting costs
+        in half for enterprise customers. The move is seen as a response to growing competition
+        from Anthropic and Google.
+      gate_reason: "Major pricing shift that reshapes enterprise AI budgets"

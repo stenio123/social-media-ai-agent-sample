@@ -16,6 +16,12 @@ dev = [
     "pytest>=8.0",
     "pytest-cov>=5.0",
 ]
+# Opt-in dep for evals/generate_dataset.py (synthetic test-case generator).
+# The generator calls OpenRouter directly via `requests` (already a main dep);
+# only pyyaml is extra. Install with: uv sync --group evals
+evals = [
+    "pyyaml>=6.0",
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

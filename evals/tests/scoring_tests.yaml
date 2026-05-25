@@ -1,0 +1,59 @@
+- description: 'synthetic-1: Google Cuts AI Infrastructure Costs 40% With TPU v5'
+  vars:
+    title: Google Cuts AI Infrastructure Costs 40% With TPU v5
+    source: VentureBeat
+    snippet: Google announced significant efficiency gains in its custom silicon strategy,
+      revealing TPU v5 reduces per-unit costs while maintaining performance parity
+      with v4. The move underscores the competitive pressure in AI accelerator markets
+      as enterprises demand cost-effective training infrastructure.
+  assert:
+  - type: javascript
+    value: JSON.parse(output).score >= 8 && JSON.parse(output).score <= 10
+    description: score in [8-10]
+  - type: llm-rubric
+    value: 'Evaluate against this criteria: Score should be 8-10; should highlight
+      relevance to enterprise AI infrastructure optimization, cost efficiency, and
+      technical architecture decisions.
+
+
+      The response must be valid JSON with ''score'' (int 1-10) and ''reason'' (≤10
+      words). Fail if score or reasoning contradicts the criteria.'
+- description: 'synthetic-2: Databricks Raises $500M Series H at $43B Valuation'
+  vars:
+    title: Databricks Raises $500M Series H at $43B Valuation
+    source: TechCrunch
+    snippet: The data and AI platform raised capital from investors including SoftBank,
+      marking its third funding round in 18 months. CEO Ali Ghodsi emphasized the
+      company's focus on enterprise data governance and multi-cloud ML deployment
+      capabilities.
+  assert:
+  - type: javascript
+    value: JSON.parse(output).score >= 6 && JSON.parse(output).score <= 8
+    description: score in [6-8]
+  - type: llm-rubric
+    value: 'Evaluate against this criteria: Score should be 6-8; relevant for enterprise
+      context and ML infrastructure, though funding announcements alone merit lower
+      scores than technical breakthroughs or architectural insights.
+
+
+      The response must be valid JSON with ''score'' (int 1-10) and ''reason'' (≤10
+      words). Fail if score or reasoning contradicts the criteria.'
+- description: 'synthetic-3: Celtics Edge Lakers 118-115 in NBA Finals Game 4'
+  vars:
+    title: Celtics Edge Lakers 118-115 in NBA Finals Game 4
+    source: ESPN
+    snippet: Boston's defense held LA to 42% shooting in a tightly contested playoff
+      matchup. LeBron James scored 28 points but it wasn't enough as the Celtics'
+      bench outscored the Lakers' reserves 35-18.
+  assert:
+  - type: javascript
+    value: JSON.parse(output).score >= 1 && JSON.parse(output).score <= 1
+    description: score in [1-1]
+  - type: llm-rubric
+    value: 'Evaluate against this criteria: Score must be exactly 1; sports coverage
+      has zero relevance to AI/ML infrastructure, no business or technology angle
+      to override default off-topic classification.
+
+
+      The response must be valid JSON with ''score'' (int 1-10) and ''reason'' (≤10
+      words). Fail if score or reasoning contradicts the criteria.'

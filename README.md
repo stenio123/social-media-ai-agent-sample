@@ -1,8 +1,10 @@
 # Personal Brand Agent
 
-Runs every morning. Fetches signals from Hacker News, RSS feeds, and optionally Tavily search.
-Scores items for relevance. Drafts LinkedIn + Twitter posts for the best ones.
-Emails you a digest. You reply to approve. That's it.
+Runs every morning. Fetches signals from Hacker News, RSS feeds, and optionally Tavily search. Scores items for relevance. Drafts LinkedIn + Twitter posts for the best ones. Emails you a digest. You reply to approve. That's it.
+
+## Blog Post
+[video]
+https://compellingcloud.substack.com/p/ai-agent-for-social-media-thought
 
 ## Architecture
 
@@ -16,115 +18,81 @@ Cron (7am daily, GitHub Actions)
   → Resend          — email digest with reply-to: reply+{run_id}@hotbutter.co
 ```
 
-**V2 — Approval loop (requires Cloudflare + Twitter API setup)**
+**V2 — Approval loop** (requires Cloudflare + Twitter API setup)
 ```
 You reply to digest: "TW 1" or "YES 2"
   → Cloudflare Email Worker (cloudflare/email_worker.js)
-      — parses command + run_id from reply address
-      — looks up draft from KV
+      — parses command + run_id, looks up draft from KV
       — calls GitHub repository_dispatch API
   → GitHub Actions (post.yml)
       → post.py — posts to Twitter/X via Tweepy
 ```
 
-LLM routing via OpenRouter. Haiku for scoring (fast, cheap). Sonnet for drafting (better quality).
-Estimated cost: ~$2–5/month at daily cadence.
+LLM routing via OpenRouter. Haiku for scoring, Sonnet for drafting. Estimated cost: ~$2–5/month at daily cadence.
 
 ## Setup
 
-### 1. Install dependencies
 ```bash
 uv sync
+cp env.example .env       # then edit with your keys
+uv run python agent.py    # smoke test
 ```
 
-### 2. Configure environment
-```bash
-cp env.example .env
-# Edit .env with your keys
-```
-
-**Keys you need (V1):**
+**Keys (V1):**
 - **OpenRouter** — openrouter.ai/keys
-- **Resend** — resend.com/api-keys. `EMAIL_FROM` must be a verified sender domain in your Resend account.
-- **Tavily** *(optional)* — tavily.com (free tier: 1,000 searches/month). Hacker News + RSS work without it.
+- **Resend** — resend.com/api-keys; `EMAIL_FROM` must be a verified sender domain
+- **Tavily** *(optional)* — tavily.com (1K free searches/month)
 
-**Additional keys for V2 (auto-posting):**
-- **Cloudflare** — account ID + a KV namespace ID + an API token with KV write permission
-- **Twitter/X** — API key + secret + access token + secret from developer.twitter.com
-- **GitHub PAT** — classic personal access token with `repo` scope only, set as a Cloudflare Worker secret
+**Additional keys (V2 — auto-posting):**
+- **Cloudflare** — account ID + KV namespace ID + API token with KV write
+- **Twitter/X** — API key + secret + access token + secret (developer.twitter.com)
+- **GitHub PAT** — classic PAT with `repo` scope, set as a Cloudflare Worker secret
 
-### 3. Run manually to test
-```bash
-uv run python agent.py
-```
+## Schedule
 
-### 4. Schedule it (pick one)
+The included GitHub Action (`.github/workflows/brand-agent.yml`) runs daily. Add these repo secrets in **Settings → Secrets and variables → Actions**:
+`OPENROUTER_API_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_TO`, optionally `TAVILY_API_KEY`.
 
-**Option A — GitHub Actions (free, already included)**
+For V2 also: `REPLY_TO_DOMAIN`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_KV_NAMESPACE_ID`, `CLOUDFLARE_API_TOKEN`, `TWITTER_API_KEY`, `TWITTER_API_SECRET`, `TWITTER_ACCESS_TOKEN`, `TWITTER_ACCESS_TOKEN_SECRET`.
 
-The workflow is in `.github/workflows/brand-agent.yml`. Add these secrets in repo **Settings → Secrets and variables → Actions → Repository secrets**:
-`OPENROUTER_API_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_TO`, and optionally `TAVILY_API_KEY`.
-
-For V2 also add: `REPLY_TO_DOMAIN`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_KV_NAMESPACE_ID`, `CLOUDFLARE_API_TOKEN`, `TWITTER_API_KEY`, `TWITTER_API_SECRET`, `TWITTER_ACCESS_TOKEN`, `TWITTER_ACCESS_TOKEN_SECRET`.
-
-**Option B — Railway (free tier)**
-1. Push to GitHub, connect repo at railway.app
-2. Add env vars in Railway dashboard
-3. Set cron: `0 12 * * *` (noon UTC = 7am EST)
-
-**Option C — Mac/Linux cron**
-```bash
-crontab -e
-# Add:
-0 7 * * * cd /path/to/brand-agent && uv run python agent.py
-```
+Alternatives: Railway (cron `0 12 * * *`) or local cron (`0 7 * * * cd /path && uv run python agent.py`).
 
 ## Customization
 
-Everything you need to personalize lives in one file: **`config.py`**.
+Personalization lives in two places:
+- **`config.py`** — RSS feeds, Tavily watch topics
+- **`prompts/`** — `drafting.txt` (voice) and `scoring.txt` (relevance criteria). Single source of truth — also read by the eval suite.
 
-- **`BRAND_VOICE`** — describe yourself, your audience, your tone. This is the system prompt used when drafting posts.
-- **`SCORING_CRITERIA`** — define what counts as relevant content. Tune this as your brand evolves.
-- **`RSS_FEEDS`** — add or remove feeds as `(name, url)` tuples.
-- **`WATCH_TOPICS`** — keyword topics for Tavily search. Only used if `TAVILY_API_KEY` is set.
-
-For Cloudflare Worker config (GitHub repo name etc.), edit `cloudflare/wrangler.toml`.
-
-**Budget** — adjust `DRAFT_MAX_TOKENS` in `agent.py` and `GATE_MAX_TOKENS` in `quality_gate.py`.
-Also set a monthly spend cap in your OpenRouter dashboard ($10/month is generous for this workload).
+For Cloudflare Worker config (GitHub repo, etc.), edit `cloudflare/wrangler.toml`. Token caps in `agent.py` (`DRAFT_MAX_TOKENS`) and `quality_gate.py` (`GATE_MAX_TOKENS`). Set a monthly spend cap in OpenRouter too — $10/month is generous.
 
 ## Approving posts
 
-Reply to the digest email:
-- `YES 1` — post both LinkedIn and Twitter for item 1
-- `TW 1` — Twitter only
-- `LI 1` — LinkedIn only
-- `SKIP 1` — discard
+Reply to the digest with one of: `YES 1` (LinkedIn + Twitter for item 1), `TW 1` (Twitter only), `LI 1` (LinkedIn only), `SKIP 1` (discard). The email footer shows the quality-gate log — what was considered and why.
 
-The email footer shows the quality gate log — what was considered and why it was kept or dropped.
+**V2 Cloudflare Email Worker setup:**
+1. Create a KV namespace in Cloudflare → copy the ID into `cloudflare/wrangler.toml`.
+2. From `cloudflare/`: `npm install && npx wrangler deploy`.
+3. `npx wrangler secret put GITHUB_DISPATCH_TOKEN` — use a **classic** GitHub PAT with `repo` scope (fine-grained PATs need `contents:write` for repository_dispatch, which is unintuitive).
+4. Cloudflare Email Routing → add a **catch-all** rule pointing at the worker.
+5. Add V2 secrets to the GitHub repo (see Schedule above).
+6. Twitter app: set **Read and Write** permissions in developer.twitter.com → App Settings BEFORE generating Access Token + Secret — tokens bake in the permission level at generation time.
 
-**V2 setup — Cloudflare Email Worker:**
-1. Create a KV namespace in Cloudflare dashboard → copy the namespace ID (from the dashboard URL) into `wrangler.toml`
-2. From the `cloudflare/` directory: `npm install && npx wrangler deploy`
-3. Set the Worker secret: `npx wrangler secret put GITHUB_DISPATCH_TOKEN`
-   - Use a **classic GitHub PAT** with `repo` scope (not fine-grained — fine-grained PATs need `contents:write` for repository_dispatch which is unintuitive)
-4. In Cloudflare Email Routing: add a **catch-all** rule → send to Worker `ai-branding-agent-email`
-   - Specific address rules take priority, so a rule for `stenio@hotbutter.co` → Gmail coexists fine
-5. Add V2 secrets to GitHub repo (see Setup above)
-6. Twitter app must have **Read and Write** permissions. Set this in developer.twitter.com → App Settings → User authentication settings before generating Access Token + Secret — tokens bake in the permission level at generation time.
+Twitter posts live; LinkedIn auto-posting logs the draft until LinkedIn OAuth is configured.
 
-Twitter posts live — LinkedIn auto-posting logs the draft until LinkedIn API OAuth is configured.
-
-## Running tests
+## Tests and evals
 
 ```bash
-uv run pytest tests/ -v
+uv run pytest tests/ -v                                                                # deterministic code (fetch, filter, format)
+npx promptfoo@latest eval --config evals/scoring_eval.yaml  --env-file .env --no-share
+npx promptfoo@latest eval --config evals/drafting_eval.yaml --env-file .env --no-share
 ```
+
+Pytest covers the deterministic code paths. The promptfoo eval suite covers the two LLM calls (quality-gate scoring, post drafting) — see [evals/README.md](evals/README.md) for prompt versioning, A/B comparison, and the synthetic test generator. CI runs both on push/PR.
 
 ## What this demonstrates
 
 - **LLM routing** — Haiku for bulk scoring, Sonnet for final drafts
 - **Quality gate** — structured scoring before spending tokens on drafting
-- **Multi-source signals** — HN trending, RSS subscriptions, keyword search in one pipeline
-- **Human-in-loop** — approval step before anything is posted
-- **Cost discipline** — hard token caps, cheap model for volume work, no unnecessary API calls
+- **Multi-source signals** — HN trending, RSS subscriptions, keyword search
+- **Human-in-loop** — approval step before anything posts
+- **Cost discipline** — hard token caps, cheap model for volume work

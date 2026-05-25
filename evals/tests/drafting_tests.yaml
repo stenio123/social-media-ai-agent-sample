@@ -1,0 +1,292 @@
+- description: 'synthetic-1: Anthropic raises $5B for AI infrastructure'
+  vars:
+    title: Anthropic raises $5B for AI infrastructure
+    url: https://techcrunch.com/2024/anthropic-5b-funding
+    source: TechCrunch
+    snippet: Anthropic announced a $5 billion Series C funding round led by Google
+      and Salesforce, valuing the AI safety company at $20 billion. The capital will
+      accelerate development of Claude models and expand enterprise deployment capabilities.
+    gate_reason: Major enterprise AI funding directly relevant to infrastructure expert's
+      focus on AI investment trends and market consolidation.
+  assert:
+  - type: llm-rubric
+    value: 'Story: Anthropic raises $5B for AI infrastructure
+
+      Why it matters: Major enterprise AI funding directly relevant to infrastructure
+      expert''s focus on AI investment trends and market consolidation.
+
+
+      Grading criteria:
+
+      Post should highlight the funding amount and strategic backers, then explain
+      what this means for enterprise AI adoption timelines. Good posts avoid generic
+      ''exciting news'' language and instead contextualize: does this signal a shift
+      in vendor consolidation? What does this enable for enterprises that couldn''t
+      access this before?
+
+
+      Also verify: LinkedIn 150-250 words, tweet ≤280 chars, no banned phrases (paradigm
+      shift, game-changer, revolutionize, rapidly evolving).'
+- description: 'synthetic-2: OpenAI launches GPT-4 Turbo API'
+  vars:
+    title: OpenAI launches GPT-4 Turbo API
+    url: https://openai.com/blog/gpt-4-turbo-api
+    source: OpenAI Blog
+    snippet: OpenAI released GPT-4 Turbo with 128K context window and 50% lower pricing.
+      The model supports vision capabilities and real-time function calling for enterprise
+      applications.
+    gate_reason: Product launch with pricing reduction directly impacts enterprise
+      AI infrastructure decisions and cost modeling.
+  assert:
+  - type: llm-rubric
+    value: 'Story: OpenAI launches GPT-4 Turbo API
+
+      Why it matters: Product launch with pricing reduction directly impacts enterprise
+      AI infrastructure decisions and cost modeling.
+
+
+      Grading criteria:
+
+      Hook on the context window size or price reduction—whichever is more surprising
+      to the audience. Body should address: how does this change the ROI calculation
+      for enterprises considering AI infrastructure investment? What workloads unlock
+      at this price point? Avoid treating this as just a feature list.
+
+
+      Also verify: LinkedIn 150-250 words, tweet ≤280 chars, no banned phrases (paradigm
+      shift, game-changer, revolutionize, rapidly evolving).'
+- description: 'synthetic-3: EU AI Act enforcement begins next month'
+  vars:
+    title: EU AI Act enforcement begins next month
+    url: https://reuters.com/technology/eu-ai-act-enforcement
+    source: Reuters
+    snippet: The European Union's AI Act enters enforcement phase on February 2, 2025,
+      with compliance requirements for high-risk AI systems. Enterprise organizations
+      face significant operational changes to model governance and transparency reporting.
+    gate_reason: Regulatory milestone that forces enterprise infrastructure changes
+      and compliance architecture decisions.
+  assert:
+  - type: llm-rubric
+    value: 'Story: EU AI Act enforcement begins next month
+
+      Why it matters: Regulatory milestone that forces enterprise infrastructure changes
+      and compliance architecture decisions.
+
+
+      Grading criteria:
+
+      Post should lead with the timeline, then translate compliance requirements into
+      infrastructure implications: what audit logs, model cards, and governance systems
+      must enterprises build? Good posts avoid fear-mongering but acknowledge this
+      as a structural shift requiring proactive investment. Relate to the expert''s
+      role in helping enterprises architect compliant AI infrastructure.
+
+
+      Also verify: LinkedIn 150-250 words, tweet ≤280 chars, no banned phrases (paradigm
+      shift, game-changer, revolutionize, rapidly evolving).'
+- description: 'synthetic-4: Databricks acquires Arcion for $100M'
+  vars:
+    title: Databricks acquires Arcion for $100M
+    url: https://databricks.com/press/arcion-acquisition
+    source: Databricks
+    snippet: Databricks acquired data replication company Arcion to expand real-time
+      data infrastructure capabilities. The acquisition strengthens Databricks' position
+      in end-to-end AI/ML infrastructure for enterprises.
+    gate_reason: Enterprise infrastructure M&A signals consolidation in the data pipeline
+      space critical for AI workloads.
+  assert:
+  - type: llm-rubric
+    value: 'Story: Databricks acquires Arcion for $100M
+
+      Why it matters: Enterprise infrastructure M&A signals consolidation in the data
+      pipeline space critical for AI workloads.
+
+
+      Grading criteria:
+
+      Hook should connect acquisition to the broader trend (e.g., ''infrastructure
+      consolidation accelerates''). Body should explain what this means for enterprises
+      choosing between point solutions vs. integrated platforms. Good posts avoid
+      cheerleading Databricks and instead analyze: does this reduce buyer choice?
+      Does it create switching costs?
+
+
+      Also verify: LinkedIn 150-250 words, tweet ≤280 chars, no banned phrases (paradigm
+      shift, game-changer, revolutionize, rapidly evolving).'
+- description: 'synthetic-5: HuggingFace releases Llama-3 fine-tuning toolkit'
+  vars:
+    title: HuggingFace releases Llama-3 fine-tuning toolkit
+    url: https://huggingface.co/blog/llama3-finetuning
+    source: HuggingFace Blog
+    snippet: HuggingFace released an open-source fine-tuning framework for Llama 3,
+      enabling enterprises to build custom models on-premises. The toolkit includes
+      hardware optimization for A100 and H100 GPUs.
+    gate_reason: Open-source release lowers barrier to enterprise AI infrastructure
+      independence and on-prem deployment.
+  assert:
+  - type: llm-rubric
+    value: 'Story: HuggingFace releases Llama-3 fine-tuning toolkit
+
+      Why it matters: Open-source release lowers barrier to enterprise AI infrastructure
+      independence and on-prem deployment.
+
+
+      Grading criteria:
+
+      Hook should emphasize the independence angle: ''enterprises can now fine-tune
+      models without cloud provider lock-in.'' Body should detail the practical implications—cost
+      savings, data sovereignty, inference latency improvements. Good posts position
+      this as democratization, not commoditization. Acknowledge the complexity gap:
+      tooling exists but integration expertise still required.
+
+
+      Also verify: LinkedIn 150-250 words, tweet ≤280 chars, no banned phrases (paradigm
+      shift, game-changer, revolutionize, rapidly evolving).'
+- description: 'synthetic-6: Stripe raises Series I at $95B valuation'
+  vars:
+    title: Stripe raises Series I at $95B valuation
+    url: https://stripe.com/newsroom/funding
+    source: Stripe
+    snippet: Stripe closed $6.5 billion in funding at a $95 billion valuation, with
+      capital directed toward AI-powered fraud detection and payments infrastructure.
+      The company hired former Google AI researcher as Head of ML.
+    gate_reason: Non-AI company's major infrastructure investment in ML signals enterprise
+      demand for intelligent compliance and fraud layers.
+  assert:
+  - type: llm-rubric
+    value: 'Story: Stripe raises Series I at $95B valuation
+
+      Why it matters: Non-AI company''s major infrastructure investment in ML signals
+      enterprise demand for intelligent compliance and fraud layers.
+
+
+      Grading criteria:
+
+      Post should highlight the infrastructure shift: ''even payments companies now
+      view ML as core infrastructure.'' Body should explore implications—does this
+      signal that AI risk management is now table-stakes? What does this mean for
+      enterprises auditing their vendor''s ML maturity? Avoid treating this as generic
+      growth news; tie to infrastructure security trends.
+
+
+      Also verify: LinkedIn 150-250 words, tweet ≤280 chars, no banned phrases (paradigm
+      shift, game-changer, revolutionize, rapidly evolving).'
+- description: 'synthetic-7: Pricing wars: AWS cuts AI inference 40%'
+  vars:
+    title: 'Pricing wars: AWS cuts AI inference 40%'
+    url: https://aws.amazon.com/blogs/compute/price-reduction
+    source: AWS Blog
+    snippet: Amazon Web Services announced 40% price reductions on SageMaker inference
+      and introduced per-millisecond billing. Competing services from Google Cloud
+      and Azure announced similar cuts within 48 hours.
+    gate_reason: Pricing pressure in enterprise AI infrastructure forces cost-benefit
+      reanalysis of deployment strategies.
+  assert:
+  - type: llm-rubric
+    value: 'Story: Pricing wars: AWS cuts AI inference 40%
+
+      Why it matters: Pricing pressure in enterprise AI infrastructure forces cost-benefit
+      reanalysis of deployment strategies.
+
+
+      Grading criteria:
+
+      Hook should frame this as economics shifting: ''inference margin compression
+      forces architectural rethink.'' Body should ask: does this favor cloud deployment
+      over on-prem? Do margins compress enough to make proprietary models uneconomical?
+      Good posts acknowledge the oligopoly dynamics without being cynical. Quantify
+      what this means for enterprise TCO calculations.
+
+
+      Also verify: LinkedIn 150-250 words, tweet ≤280 chars, no banned phrases (paradigm
+      shift, game-changer, revolutionize, rapidly evolving).'
+- description: 'synthetic-8: OpenAI faces SEC investigation into governance'
+  vars:
+    title: OpenAI faces SEC investigation into governance
+    url: https://reuters.com/technology/openai-sec-investigation
+    source: Reuters
+    snippet: The SEC launched an investigation into OpenAI's corporate governance
+      structure and disclosure practices related to safety claims. This marks the
+      first direct regulatory scrutiny of an AI company's internal processes.
+    gate_reason: Governance risk for primary AI infrastructure vendor creates enterprise
+      procurement uncertainty and policy urgency.
+  assert:
+  - type: llm-rubric
+    value: 'Story: OpenAI faces SEC investigation into governance
+
+      Why it matters: Governance risk for primary AI infrastructure vendor creates
+      enterprise procurement uncertainty and policy urgency.
+
+
+      Grading criteria:
+
+      Post should lead with risk to enterprises: ''if your core AI vendor faces governance
+      questions, what does your infrastructure resilience plan look like?'' Body should
+      address procurement implications—do enterprises need vendor diversification
+      strategies? What questions should procurement teams ask now? Good posts avoid
+      speculation but acknowledge the precedent: governance becomes a procurement
+      criterion alongside performance.
+
+
+      Also verify: LinkedIn 150-250 words, tweet ≤280 chars, no banned phrases (paradigm
+      shift, game-changer, revolutionize, rapidly evolving).'
+- description: 'synthetic-9: Meta open-sources Llama 3 with 405B model'
+  vars:
+    title: Meta open-sources Llama 3 with 405B model
+    url: https://meta.ai/blog/llama3-release
+    source: Meta AI Blog
+    snippet: Meta released Llama 3 with a 405B parameter flagship model under an open
+      license for enterprise use. The model matches GPT-4 performance on benchmarks
+      and includes commercial usage rights.
+    gate_reason: Open-source foundation model with commercial license fundamentally
+      shifts enterprise AI infrastructure economics and licensing.
+  assert:
+  - type: llm-rubric
+    value: 'Story: Meta open-sources Llama 3 with 405B model
+
+      Why it matters: Open-source foundation model with commercial license fundamentally
+      shifts enterprise AI infrastructure economics and licensing.
+
+
+      Grading criteria:
+
+      Hook should emphasize the disruption: ''foundation models are no longer proprietary
+      bottlenecks.'' Body should explore: what changes for enterprises now that a
+      capable model is freely licensed? Does this accelerate consolidation around
+      hosting/optimization vendors instead of model creators? Good posts acknowledge
+      practical gaps (fine-tuning data, expertise, integration costs) while validating
+      the strategic shift.
+
+
+      Also verify: LinkedIn 150-250 words, tweet ≤280 chars, no banned phrases (paradigm
+      shift, game-changer, revolutionize, rapidly evolving).'
+- description: 'synthetic-10: FTC drafts rules banning AI vendor lock-in'
+  vars:
+    title: FTC drafts rules banning AI vendor lock-in
+    url: https://ftc.gov/policy/proposed-rules/ai-interop
+    source: Federal Trade Commission
+    snippet: The FTC proposed new rules requiring AI vendors to support data export
+      and model interoperability to prevent customer lock-in. Rule affects cloud providers,
+      LLM companies, and infrastructure vendors.
+    gate_reason: Regulatory intervention on infrastructure portability directly impacts
+      enterprise vendor negotiation leverage and system architecture requirements.
+  assert:
+  - type: llm-rubric
+    value: 'Story: FTC drafts rules banning AI vendor lock-in
+
+      Why it matters: Regulatory intervention on infrastructure portability directly
+      impacts enterprise vendor negotiation leverage and system architecture requirements.
+
+
+      Grading criteria:
+
+      Post should frame as structural shift: ''interoperability becomes legal requirement,
+      not nice-to-have.'' Body should explain practical impact—enterprises can demand
+      escape hatches, standardized APIs become enforced. Good posts acknowledge the
+      tension: interoperability mandates may slow innovation but reduce switching
+      costs. Relate to the expert''s infrastructure design role: what does an interoperability-first
+      architecture look like?
+
+
+      Also verify: LinkedIn 150-250 words, tweet ≤280 chars, no banned phrases (paradigm
+      shift, game-changer, revolutionize, rapidly evolving).'
