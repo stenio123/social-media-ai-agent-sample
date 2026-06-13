@@ -1,7 +1,7 @@
 name: Brand Agent
-on:
-  schedule:
-    - cron: '0 10 * * *'  # 7am EST = 10 UTC
+#on:
+#  schedule:
+#    - cron: '0 10 * * *'  # 7am EST = 10 UTC
 jobs:
   run:
     runs-on: ubuntu-latest
